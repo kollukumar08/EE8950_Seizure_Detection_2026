@@ -1,0 +1,37 @@
+experiment:
+  name: transformer_ablation
+  status: proposed
+
+  hypothesis: >
+    Replacing learned positional embeddings with sinusoidal positional
+    encodings may change temporal representation quality.
+
+  controlled_factor: positional_encoding
+
+  baseline:
+    positional_encoding: learned
+
+  ablation:
+    positional_encoding: sinusoidal
+
+  keep_fixed:
+    - dataset_manifest
+    - train_validation_split
+    - preprocessing
+    - tokenization
+    - model_dimension
+    - attention_heads
+    - encoder_layers
+    - feedforward_dimension
+    - dropout
+    - optimizer
+    - learning_rate
+    - batch_size
+    - checkpoint_selection
+    - threshold_selection
+
+  evaluation:
+    compare_against: transformer
+    report_per_subject: true
+    report_parameter_count: true
+    report_training_time: true

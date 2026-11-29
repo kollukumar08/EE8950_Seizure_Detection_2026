@@ -1,0 +1,62 @@
+project:
+  name: EE8950_Transformer_Seizure_Detection
+  version: "1.0"
+  framework: pytorch
+
+reproducibility:
+  seed: 42
+  deterministic: true
+  benchmark: false
+
+experiment:
+  subjects:
+    - Dog_3
+    - Patient_4
+    - Patient_5
+    - Patient_7
+
+  models:
+    - cnn
+    - transformer
+    - ablation
+
+  primary_validation_metric: auroc
+  primary_test_metric: auroc
+
+  checkpoint_selection:
+    metric: validation_auroc
+    mode: max
+    tie_break: earliest_epoch
+
+  threshold:
+    method: validation_max_f1
+    fallback: 0.5
+
+data_usage:
+  training_categories:
+    - ictal
+    - interictal
+
+  validation_categories:
+    - ictal
+    - interictal
+
+  test_category: test
+  test_labels_source: canvas_official_ground_truth
+
+  prohibit_test_during_training: true
+  prohibit_test_during_model_selection: true
+
+paths:
+  raw_data: data/raw
+  manifest: data/interim/dataset_manifest.csv
+  ground_truth: data/ground_truth
+  splits: data/splits
+  experiments: experiments
+  results: results
+
+logging:
+  save_epoch_metrics: true
+  save_config: true
+  save_predictions: true
+  save_training_time: true

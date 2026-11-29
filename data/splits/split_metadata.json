@@ -1,0 +1,61 @@
+{
+  "status": "provisional",
+  "seed": 42,
+  "validation_interictal_fraction": 0.2,
+  "ictal_policy": "One complete metadata-inferred candidate event per subject is assigned to validation; remaining candidate events go to training.",
+  "interictal_policy": "Interictal clips are independently shuffled per subject; 20 percent assigned to validation.",
+  "randomization": "NumPy default_rng with SeedSequence([seed, subject_index, purpose]). Purpose 0 selects the validation ictal event; purpose 1 selects validation interictal clips. Subjects are sorted alphabetically.",
+  "test_policy": "Official test clips are excluded from train/validation and reserved for final evaluation using instructor-provided ground-truth labels.",
+  "limitations": [
+    "Candidate ictal event boundaries are inferred from segment IDs and latency resets, not clinically verified.",
+    "Original interictal recording provenance is unavailable; recording-level independence cannot be guaranteed.",
+    "Patient_4 has only one candidate ictal event remaining in training after validation selection.",
+    "The four-subject scope remains provisional pending resolution of the assignment PDF versus instructor clarification."
+  ],
+  "selected_validation_ictal_events": {
+    "Dog_3::Dog_3_event_002": 40,
+    "Patient_4::Patient_4_event_002": 10,
+    "Patient_5::Patient_5_event_001": 45,
+    "Patient_7::Patient_7_event_003": 42
+  },
+  "source_manifest": "data/interim/dataset_manifest.csv",
+  "source_manifest_sha256": "7272208e3df7e74aa266cee7656909b16490217f15c875167413f795e3896942",
+  "total_manifest_records": 23296,
+  "train_validation_records": 11716,
+  "official_test_records_excluded": 11580,
+  "split_counts": {
+    "Dog_3_train": {
+      "ictal": 440,
+      "interictal": 3808
+    },
+    "Dog_3_validation": {
+      "ictal": 40,
+      "interictal": 952
+    },
+    "Patient_4_train": {
+      "ictal": 10,
+      "interictal": 152
+    },
+    "Patient_4_validation": {
+      "ictal": 10,
+      "interictal": 38
+    },
+    "Patient_5_train": {
+      "ictal": 90,
+      "interictal": 2088
+    },
+    "Patient_5_validation": {
+      "ictal": 45,
+      "interictal": 522
+    },
+    "Patient_7_train": {
+      "ictal": 240,
+      "interictal": 2591
+    },
+    "Patient_7_validation": {
+      "ictal": 42,
+      "interictal": 648
+    }
+  },
+  "split_manifest_sha256": "44bbc7d996b85ee2850d9b3bd87c7759fe1fe24ab2dfd5ee3dd9b468cb0aad1b"
+}

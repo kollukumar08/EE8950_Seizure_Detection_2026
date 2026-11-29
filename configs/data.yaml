@@ -1,0 +1,57 @@
+dataset:
+  manifest: data/interim/dataset_manifest.csv
+
+  subjects:
+    Dog_3:
+      channels: 16
+      samples_per_clip: 400
+      sampling_rate_hz: 399.609756097561
+
+    Patient_4:
+      channels: 72
+      samples_per_clip: 5000
+      sampling_rate_hz: 5000
+
+    Patient_5:
+      channels: 64
+      samples_per_clip: 5000
+      sampling_rate_hz: 5000
+
+    Patient_7:
+      channels: 36
+      samples_per_clip: 5000
+      sampling_rate_hz: 5000
+
+labels:
+  ictal: 1
+  interictal: 0
+
+splitting:
+  strategy: complete_candidate_event_holdout
+  validation_ictal_events: 1
+  preserve_candidate_event_integrity: true
+  random_seed: 42
+
+  interictal:
+    selection: random_fraction_per_subject
+    validation_fraction: 0.20
+    recording_provenance: unknown
+    preserve_source_recording_groups: if_available
+
+preprocessing:
+  channel_policy: preserve_subject_specific_channels
+  filter: pending
+  resampling: pending
+  normalization: channelwise_zscore_fit_on_training_clips_only
+  windowing: pending
+
+leakage_prevention:
+  split_before_overlapping_windowing: true
+  fit_normalization_on_training_only: true
+  deterministic_validation: true
+  deterministic_test: true
+
+test:
+  category: test
+  labels_directory: data/ground_truth
+  labels_required_before_evaluation: true

@@ -1,0 +1,9 @@
+subject,split,ictal,interictal
+Dog_3,train,440,3808
+Dog_3,validation,40,952
+Patient_4,train,10,152
+Patient_4,validation,10,38
+Patient_5,train,90,2088
+Patient_5,validation,45,522
+Patient_7,train,240,2591
+Patient_7,validation,42,648

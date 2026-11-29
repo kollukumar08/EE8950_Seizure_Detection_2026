@@ -1,0 +1,40 @@
+model:
+  name: cnn
+  input_layout: batch_channels_samples
+
+  architecture:
+    conv_channels:
+      - 32
+      - 64
+      - 128
+
+    kernel_size: 7
+    stride: 1
+    padding: same
+    activation: gelu
+    normalization: batch_norm
+    dropout: 0.3
+
+  classifier:
+    pooling: adaptive_average
+    hidden_dim: 64
+    output_dim: 1
+
+training:
+  batch_size: 32
+  epochs: 50
+  learning_rate: 0.0005
+  weight_decay: 0.0001
+  optimizer: adamw
+
+  loss:
+    name: bce_with_logits
+
+  early_stopping:
+    enabled: true
+    monitor: validation_auroc
+    patience: 10
+
+  checkpoint:
+    monitor: validation_auroc
+    mode: max

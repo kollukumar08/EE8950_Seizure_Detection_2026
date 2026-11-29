@@ -1,0 +1,16 @@
+# Verified core environment
+numpy==2.5.3
+scipy==1.18.1
+pandas==3.0.6
+scikit-learn==1.9.1
+matplotlib==3.11.2
+PyYAML==6.0.3
+tqdm==4.70.1
+
+# Development and notebooks
+pytest>=8,<10
+jupyterlab>=4,<5
+
+# PyTorch is installed separately to preserve the CUDA-enabled build.
+# Verified installation: torch 2.14.1+cu130
+# GPU: NVIDIA RTX 3050 Laptop GPU (6 GB)
