@@ -1,0 +1,8 @@
+{
+  "training_seconds": 1868.4704297049975,
+  "completed_epochs": 12,
+  "best_epoch": 2,
+  "best_validation_auroc": 0.9961685823754789,
+  "best_threshold": 0.7701689567123972,
+  "device": "cuda"
+}

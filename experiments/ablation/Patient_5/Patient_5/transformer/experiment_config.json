@@ -1,0 +1,56 @@
+{
+  "subject": "Patient_5",
+  "architecture": "transformer",
+  "seed": 42,
+  "model_config": {
+    "d_model": 128,
+    "num_heads": 4,
+    "num_encoder_layers": 3,
+    "feedforward_dim": 256,
+    "dropout": 0.1,
+    "activation": "gelu",
+    "positional_encoding": "sinusoidal",
+    "attention": {
+      "implementation": "custom",
+      "use_torch_multihead_attention": false,
+      "use_torch_transformer": false,
+      "use_scaled_dot_product_attention": false
+    },
+    "tokenization": {
+      "method": "temporal_conv1d_patch_embedding",
+      "patch_duration_ms": 25,
+      "patch_sizes_samples": {
+        "Dog_3": 10,
+        "Patient_4": 125,
+        "Patient_5": 125,
+        "Patient_7": 125
+      },
+      "stride_equals_patch_size": true,
+      "expected_tokens_per_clip": 40
+    },
+    "pooling": "mean",
+    "hidden_dim": 64,
+    "output_dim": 1,
+    "in_channels": 64,
+    "patch_size": 125
+  },
+  "training_config": {
+    "batch_size": 32,
+    "epochs": 50,
+    "learning_rate": 0.0003,
+    "weight_decay": 0.0001,
+    "optimizer": "adamw",
+    "loss": {
+      "name": "bce_with_logits"
+    },
+    "early_stopping": {
+      "enabled": true,
+      "monitor": "validation_auroc",
+      "patience": 10
+    },
+    "checkpoint": {
+      "monitor": "validation_auroc",
+      "mode": "max"
+    }
+  }
+}
