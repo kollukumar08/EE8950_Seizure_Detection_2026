@@ -1,86 +1,207 @@
-# Transformer-Based Subject-Specific Seizure Detection
+# Subject-Specific EEG Seizure Detection Using CNNs and Transformers
 
-**Course:** EE 8950  
-**Term:** Fall 2026  
+**Course:** EE 8950 — Fall 2026
 **Framework:** PyTorch
+**Task:** Binary EEG clip classification (ictal vs interictal)
 
-## 1. Project objective
+## 1. Project overview
 
-Develop and evaluate subject-specific EEG seizure detection models
-using a CNN baseline, a custom Transformer, and one controlled
-Transformer ablation.
+This project implements and evaluates three deep-learning approaches
+for subject-specific EEG seizure detection:
 
-## 2. Subjects
+1. A temporal Convolutional Neural Network (CNN) baseline.
+2. A custom Transformer with learned positional embeddings.
+3. A controlled Transformer ablation using sinusoidal positional
+   encoding instead of learned positional embeddings.
 
-The current project plan includes:
+The experiments cover four subjects and three architectures, giving
+12 trained subject-model experiments.
 
-- Dog 3
-- Patient 4
-- Patient 5
-- Patient 7
+The official held-out test set is used only for final evaluation.
+Test data are not used for training, checkpoint selection,
+preprocessing fitting, or threshold selection.
 
-The assignment PDF specifies three subjects, while the instructor's
-clarification appears to identify all four. This discrepancy must be
-resolved or explicitly documented in the final submission.
+## 2. Subjects and dataset
 
-## 3. Dataset
+The four included subjects are Dog 3, Patient 4, Patient 5, and
+Patient 7. Their inclusion follows the instructor's written
+clarification, which identifies these four subjects and permits
+Patient 4.
 
-The project uses the instructor-provided dataset.
+The audited dataset contains 23,296 MAT files.
 
-| Subject | Channels | Samples per clip | Sampling rate |
-|---|---:|---:|---:|
-| Dog 3 | 16 | 400 | 399.609756 Hz |
-| Patient 4 | 72 | 5000 | 5000 Hz |
-| Patient 5 | 64 | 5000 | 5000 Hz |
-| Patient 7 | 36 | 5000 | 5000 Hz |
+| Subject | Ictal | Interictal | Test | Channels | Samples/clip | Sampling rate |
+|---|---:|---:|---:|---:|---:|---:|
+| Dog 3 | 480 | 4,760 | 4,450 | 16 | 400 | 399.609756 Hz |
+| Patient 4 | 20 | 190 | 543 | 72 | 5,000 | 5,000 Hz |
+| Patient 5 | 135 | 2,610 | 2,986 | 64 | 5,000 | 5,000 Hz |
+| Patient 7 | 282 | 3,239 | 3,601 | 36 | 5,000 | 5,000 Hz |
+| **Total** | **917** | **10,799** | **11,580** | — | — | — |
 
-All audited MAT files passed the initial data-integrity checks.
+All audited files passed the initial integrity checks, with zero
+load failures. Subject-specific channel layouts and ordering are
+preserved.
 
-Dataset manifest:
+Dataset metadata are indexed in `data/interim/dataset_manifest.csv`.
+The original EEG dataset is not included in this repository.
 
-`data/interim/dataset_manifest.csv`
+## 3. Data preparation and splitting
 
-The dataset itself is not included in the final submission archive.
+### Signal preprocessing
 
-## 4. Experimental protocol
+- Original channel counts and channel order are preserved.
+- No filtering or resampling is applied.
+- Each MAT file is treated as one full-clip sample.
+- One full-clip window is used per file; no overlapping windows are
+  generated.
+- Per-channel population mean and standard deviation are fitted using
+  training clips only.
+- The fitted normalization parameters are reused for validation and
+  official test clips.
 
-For each subject, the planned experiments are:
+### Candidate event grouping
 
-1. CNN baseline
-2. Custom Transformer
-3. Controlled Transformer ablation
+Candidate ictal event boundaries are inferred from resets or
+decreases in the latency sequence. These are metadata-derived
+candidate groups, not independently verified clinical seizure events.
 
-The instructor's clarification specifies:
+One complete candidate event per subject is held out for validation.
+The remaining candidate event groups are used for training.
 
-- Train using labeled training clips.
-- Hold out one complete candidate seizure event for validation.
-- Use the remaining candidate event(s) for training.
-- Evaluate on the official Kaggle test clips using the ground-truth
-  labels provided on Canvas.
-- Do not create an additional test split from training data.
+Interictal validation clips are selected deterministically using the
+project split procedure and seed 42.
 
-Official test labels have not yet been added to `data/ground_truth`.
-Final test evaluation must wait until those labels are obtained and
-their file mapping is verified.
+**Limitation:** Available metadata do not establish the original
+recording identity for every interictal clip. Recording-level
+independence between interictal training and validation samples
+cannot therefore be guaranteed.
 
-## 5. Evaluation
+### Final train/validation counts
 
-Primary metric: test AUROC.
+| Subject | Train ictal | Train interictal | Validation ictal | Validation interictal |
+|---|---:|---:|---:|---:|
+| Dog 3 | 440 | 3,808 | 40 | 952 |
+| Patient 4 | 10 | 152 | 10 | 38 |
+| Patient 5 | 90 | 2,088 | 45 | 522 |
+| Patient 7 | 240 | 2,591 | 42 | 648 |
 
-Additional metrics:
+The official test set contains 11,580 clips. Its ground-truth labels
+are kept locally and excluded from version control.
 
-- Average precision (PR-AUC)
-- Sensitivity
-- Specificity
-- F1-score
 
-Model selection and threshold selection must use validation data only.
-The official test set must not be used for training or model selection.
+## 4. Model architectures
 
-## 6. Environment
+### CNN baseline
 
-Verified environment:
+A temporal Conv1d network using convolutional blocks, batch
+normalization, GELU activations, dropout, adaptive average pooling,
+and a binary classification head.
 
+### Custom Transformer
+
+A temporal convolutional patch embedding followed by a custom
+Transformer encoder using manually implemented multi-head
+self-attention and learned positional embeddings.
+
+### Controlled positional-encoding ablation
+
+The ablation replaces learned positional embeddings with sinusoidal
+positional encoding. The intended controlled factor is positional
+encoding; the remaining model and training configuration are held
+constant.
+
+The Transformer attention and encoder components are implemented
+directly rather than using PyTorch's built-in
+`nn.MultiheadAttention`, `nn.Transformer`, or scaled dot-product
+attention APIs.
+
+## 5. Training and model selection
+
+- Random seed: 42.
+- Optimizer: AdamW.
+- Loss: binary cross-entropy with logits and a positive-class weight
+  calculated from training data.
+- Batch size: 32.
+- Maximum epochs: 50.
+- Early-stopping patience: 10 epochs.
+- CNN learning rate: 0.0005.
+- Transformer learning rate: 0.0003.
+- Weight decay: 0.0001.
+
+The selected checkpoint is the epoch with the best validation AUROC.
+Ties are resolved in favor of the earlier epoch.
+
+Classification thresholds are selected using validation predictions
+by maximizing validation F1. Ties are resolved by choosing the
+threshold closest to 0.5, then the smaller threshold.
+
+The selected checkpoint and threshold are frozen before official
+test evaluation. Test results are not used to retune thresholds or
+select models.
+
+## 6. Official test evaluation
+
+The official test evaluation covers 11,580 clips:
+
+- Dog 3: 4,450
+- Patient 4: 543
+- Patient 5: 2,986
+- Patient 7: 3,601
+
+Reported metrics include AUROC, Average Precision (AP), accuracy,
+precision, sensitivity, specificity, F1-score, and confusion-matrix
+counts.
+
+The source CSV column `auprc` stores the value returned by
+`sklearn.metrics.average_precision_score`. It is therefore described
+as Average Precision (AP) here.
+
+### Official test results
+
+| Subject | Architecture | AUROC | AP | Accuracy | Sensitivity | Specificity | F1 |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Dog 3 | CNN | 0.9825 | 0.9324 | 0.9620 | 0.5975 | 0.9980 | 0.7388 |
+| Dog 3 | Transformer | 0.9718 | 0.8606 | 0.9733 | 0.8825 | 0.9822 | 0.8558 |
+| Dog 3 | Ablation | 0.9811 | 0.9356 | 0.9780 | 0.7900 | 0.9965 | 0.8658 |
+| Patient 4 | CNN | 0.5617 | 0.1311 | 0.8656 | 0.1800 | 0.9351 | 0.1978 |
+| Patient 4 | Transformer | 0.5102 | 0.1513 | 0.8471 | 0.2000 | 0.9128 | 0.1942 |
+| Patient 4 | Ablation | 0.4306 | 0.1358 | 0.8766 | 0.1400 | 0.9513 | 0.1728 |
+| Patient 5 | CNN | 0.8879 | 0.6591 | 0.9280 | 0.6845 | 0.9425 | 0.5169 |
+| Patient 5 | Transformer | 0.8485 | 0.1667 | 0.8155 | 0.8393 | 0.8141 | 0.3385 |
+| Patient 5 | Ablation | 0.9073 | 0.2753 | 0.8865 | 0.7679 | 0.8935 | 0.4322 |
+| Patient 7 | CNN | 0.9993 | 0.9959 | 0.8728 | 1.0000 | 0.8587 | 0.6112 |
+| Patient 7 | Transformer | 0.9879 | 0.9060 | 0.2249 | 1.0000 | 0.1388 | 0.2051 |
+| Patient 7 | Ablation | 0.9897 | 0.9666 | 0.3269 | 1.0000 | 0.2521 | 0.2290 |
+
+Results vary substantially by subject and architecture. Patient 4 has
+weak test discrimination across all three models. Patient 7 shows
+why AUROC must be interpreted alongside threshold-dependent metrics:
+the Transformer variants achieve high AUROC but produce many false
+positives at their frozen validation thresholds.
+
+Test thresholds were not adjusted after observing these results.
+
+
+## 7. Important limitations
+
+1. Candidate ictal events are inferred from latency metadata, not independently verified clinical seizure identities.
+2. Interictal recording-level independence cannot be established from available provenance metadata.
+3. Patient 4 has only 48 validation clips, including 10 ictal clips.
+4. Validation and test performance differ substantially for some subject-model combinations. The cause is not established.
+5. Evaluation is clip-level. Event-level sensitivity, false alarms per hour, detection delay, and clinical utility were not evaluated.
+6. These experiments do not establish clinical validity or readiness for deployment.
+
+## 8. Automated testing
+
+The project test suite contains 284 passing tests. Run `pytest -q` from the repository root.
+
+The `pytest.ini` configuration adds the project root to the Python import path.
+
+## 9. Reproducibility and environment
+
+Configuration files are stored in `configs/`, source code in `src/`, and automated tests in `tests/`.
+
+Recorded development environment:
 - Python 3.14.4
 - PyTorch 2.14.1+cu130
 - CUDA available
@@ -92,39 +213,12 @@ Verified environment:
 - Matplotlib 3.11.2
 - PyYAML 6.0.3
 
-Install the remaining project dependencies using:
+Install dependencies with `pip install -r requirements.txt`. Preserve a compatible CUDA-enabled PyTorch installation.
 
-`pip install -r requirements.txt`
+Official test labels, labeled test predictions, generated reports, raw EEG data, processed data, and model checkpoints are excluded from version control. Do not publish private labels or restricted dataset files.
 
-Preserve the existing CUDA-enabled PyTorch installation. Do not
-reinstall PyTorch from an unspecified package index.
+## 10. Repository status
 
-## 7. Project status
+Core dataset auditing, split generation, model implementation, training, automated testing, official test inference, and metric calculation are complete.
 
-This repository is under development.
-
-Completed:
-- Initial project structure
-- Dataset audit
-- Dataset manifest
-- Candidate ictal event identification
-- Initial experiment configurations
-
-Pending:
-- Resolve subject-count discrepancy
-- Finalize preprocessing
-- Finalize interictal validation selection
-- Implement and test data pipeline
-- Implement CNN and custom Transformer
-- Run experiments and evaluate results
-- Obtain official test ground-truth labels
-- Prepare final report and reproducible submission archive
-
-## 8. Reproducibility
-
-Configuration files are stored in `configs/`.
-Dataset split manifests, experiment configurations, logs, predictions,
-and evaluation results will be retained under the project directories.
-
-Never include the original EEG dataset or virtual environments in
-the final submission archive.
+The final Markdown, HTML, and PDF reports have been generated in `results/reports/`, with three official test-metric visualizations. Supporting documentation is available in `docs/`. Final PDF integrity verification and repository release checks remain pending.

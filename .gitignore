@@ -21,3 +21,14 @@ venv/
 
 # Generated validation predictions (keep local)
 experiments/**/validation_predictions.npz
+
+# Python cache directories
+__pycache__/
+*.py[cod]
+
+# Official labels and test evaluation outputs (keep private)
+data/ground_truth/
+results/test_evaluation/
+
+# Generated reports (keep local unless intentionally published)
+results/reports/
